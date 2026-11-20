@@ -1,0 +1,17 @@
+{
+  "name": "HomeCine",
+  "short_name": "HomeCine",
+  "description": "Cine casero en red local",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
