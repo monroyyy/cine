@@ -1,0 +1,6 @@
+node_modules/
+dist/
+local-server/media/
+local-server/appdata/
+.env.local
+local-server/.env
