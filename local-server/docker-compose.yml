@@ -1,0 +1,28 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: homecine-jellyfin
+    restart: unless-stopped
+    ports:
+      - "8096:8096"
+    volumes:
+      - ./appdata/config:/config
+      - ./appdata/cache:/cache
+      - ${MEDIA_PATH:-./media}:/media:ro
+
+  uploader:
+    image: node:22-alpine
+    container_name: homecine-uploader
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    working_dir: /app
+    command: node server.mjs
+    environment:
+      - MEDIA_DIR=/media
+      - JELLYFIN_URL=http://jellyfin:8096
+    volumes:
+      - ./uploader:/app:ro
+      - ${MEDIA_PATH:-./media}:/media
+    depends_on:
+      - jellyfin
