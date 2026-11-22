@@ -1,6 +1,6 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getPlatformDef, type MediaItem } from '../types'
+import { ageRatingStyle, getPlatformDef, type MediaItem } from '../types'
 
 export function posterBg(item: MediaItem) {
   return item.posterUrl
@@ -29,15 +29,21 @@ export function PosterCard({
   item,
   progress,
   to,
+  fluid = false,
 }: {
   item: MediaItem
   /** 0-1: muestra barra de progreso (Continuar viendo) */
   progress?: number
   to?: string
+  /** Ocupa todo el ancho de la columna en grids espaciados */
+  fluid?: boolean
 }) {
   return (
-    <Link to={to ?? `/details/${item.id}`} className="group block w-36 shrink-0 sm:w-44">
-      <div className="relative transition-all duration-300 group-hover:z-10 group-hover:-translate-y-1 group-hover:scale-[1.06] group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.6)]">
+    <Link
+      to={to ?? `/details/${item.id}`}
+      className={`group block ${fluid ? 'w-full' : 'w-36 shrink-0 sm:w-44'}`}
+    >
+      <div className="relative transition-all duration-300 group-hover:z-10 group-hover:-translate-y-1.5 group-hover:scale-[1.04] group-hover:shadow-[0_16px_36px_rgba(0,0,0,0.65)] group-active:scale-[0.98]">
         <PosterArt item={item} />
         {/* destello diagonal */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
@@ -71,28 +77,78 @@ export function PosterCard({
         )}
       </div>
       <div className="mt-2 truncate text-sm font-medium">{item.title}</div>
-      <div className="text-xs text-white/40">
-        {item.year} · {item.type === 'movie' ? 'Película' : 'Serie'}
+      <div className="mt-0.5 flex items-center gap-1.5 text-xs text-white/45">
+        <span>
+          {item.year} · {item.type === 'movie' ? 'Película' : 'Serie'}
+        </span>
+        {item.ageRating && (
+          <span className={`rounded border px-1 py-px text-[10px] font-bold leading-tight ${ageRatingStyle(item.ageRating)}`}>
+            {item.ageRating}
+          </span>
+        )}
       </div>
     </Link>
   )
 }
 
+const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`h-10 w-10 [filter:drop-shadow(0_2px_10px_rgba(0,0,0,0.95))_drop-shadow(0_0_3px_rgba(0,0,0,0.85))] transition-all duration-300 ${
+      dir === 'left'
+        ? 'group-hover/btn:-translate-x-1 group-hover/btn:scale-110'
+        : 'group-hover/btn:translate-x-1 group-hover/btn:scale-110'
+    }`}
+  >
+    {dir === 'left' ? <path d="m15 18-6-6 6-6" /> : <path d="m9 18 6-6-6-6" />}
+  </svg>
+)
+
 export function PosterRow({ title, items }: { title: string; items: MediaItem[] }) {
   const scroller = useRef<HTMLDivElement>(null)
+  const [canLeft, setCanLeft] = useState(false)
+  const [canRight, setCanRight] = useState(false)
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const update = () => {
+      setCanLeft(el.scrollLeft > 4)
+      setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      ro.disconnect()
+    }
+  }, [items.length])
+
   const by = (d: number) =>
     scroller.current?.scrollBy({ left: d * scroller.current.clientWidth * 0.85, behavior: 'smooth' })
+
   const arrow =
-    'absolute top-[calc(50%-1rem)] z-20 hidden h-11 w-11 -translate-y-1/2 rounded-full bg-black/70 text-2xl backdrop-blur transition hover:bg-white/25 md:flex md:items-center md:justify-center md:opacity-0 group-hover/row:md:opacity-100'
+    'group/btn absolute top-[calc(50%-1.15rem)] z-20 hidden h-12 w-12 -translate-y-1/2 items-center justify-center bg-transparent text-white/85 transition-all duration-300 hover:text-white md:flex md:opacity-0 group-hover/row:md:opacity-100'
   return (
     <section className="group/row relative mt-8">
       <h2 className="mb-3 border-l-2 border-white/80 pl-3 text-xl font-bold">{title}</h2>
-      <button aria-label="Anterior" tabIndex={-1} onClick={() => by(-1)} className={`${arrow} -left-3`}>
-        ‹
-      </button>
-      <button aria-label="Siguiente" tabIndex={-1} onClick={() => by(1)} className={`${arrow} -right-3`}>
-        ›
-      </button>
+      {canLeft && (
+        <button aria-label="Anterior" tabIndex={-1} onClick={() => by(-1)} className={`${arrow} -left-2`}>
+          <Chevron dir="left" />
+        </button>
+      )}
+      {canRight && (
+        <button aria-label="Siguiente" tabIndex={-1} onClick={() => by(1)} className={`${arrow} -right-2`}>
+          <Chevron dir="right" />
+        </button>
+      )}
       <div ref={scroller} className="no-scrollbar -mx-2 flex gap-4 overflow-x-auto px-2 py-3">
         {items.map((i, n) => (
           <div key={i.id} className="shrink-0 animate-fade-up" style={{ animationDelay: `${Math.min(n, 10) * 40}ms` }}>
@@ -104,13 +160,81 @@ export function PosterRow({ title, items }: { title: string; items: MediaItem[] 
   )
 }
 
+export function TopTenRow({ title = 'Top 10 en HomeCine', items }: { title?: string; items: MediaItem[] }) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const [canLeft, setCanLeft] = useState(false)
+  const [canRight, setCanRight] = useState(false)
+  const top = items.slice(0, 10)
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const update = () => {
+      setCanLeft(el.scrollLeft > 4)
+      setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      ro.disconnect()
+    }
+  }, [top.length])
+
+  if (!top.length) return null
+  const by = (d: number) =>
+    scroller.current?.scrollBy({ left: d * scroller.current.clientWidth * 0.85, behavior: 'smooth' })
+  const arrow =
+    'group/btn absolute top-[calc(50%-0.5rem)] z-20 hidden h-12 w-12 -translate-y-1/2 items-center justify-center bg-transparent text-white/85 transition-all duration-300 hover:text-white md:flex md:opacity-0 group-hover/row:md:opacity-100'
+
+  return (
+    <section className="group/row relative mt-10">
+      <h2 className="mb-3 border-l-2 border-amber-400 pl-3 text-xl font-bold">{title}</h2>
+      {canLeft && (
+        <button aria-label="Anterior" tabIndex={-1} onClick={() => by(-1)} className={`${arrow} -left-2`}>
+          <Chevron dir="left" />
+        </button>
+      )}
+      {canRight && (
+        <button aria-label="Siguiente" tabIndex={-1} onClick={() => by(1)} className={`${arrow} -right-2`}>
+          <Chevron dir="right" />
+        </button>
+      )}
+      <div ref={scroller} className="no-scrollbar -mx-2 flex gap-6 overflow-x-auto px-2 py-3">
+        {top.map((item, idx) => {
+          const rankClass =
+            idx === 0 ? 'rank-gold' : idx === 1 ? 'rank-silver' : idx === 2 ? 'rank-bronze' : 'rank-muted'
+          return (
+            <div
+              key={item.id}
+              className="group/rank animate-fade-up flex shrink-0 items-end"
+              style={{ animationDelay: `${Math.min(idx, 9) * 40}ms` }}
+            >
+              <span
+                className={`top-rank-num ${rankClass} -mr-1.5 pb-10 pr-1 transition-transform duration-300 group-hover/rank:-translate-y-2 group-hover/rank:scale-105`}
+              >
+                {idx + 1}
+              </span>
+              <div className="relative z-10">
+                <PosterCard item={item} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 export function Grid({ items }: { items: MediaItem[] }) {
   if (!items.length) return <p className="text-white/50">Sin resultados.</p>
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-5">
+    <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {items.map((i, n) => (
-        <div key={i.id} className="animate-fade-up" style={{ animationDelay: `${Math.min(n, 12) * 30}ms` }}>
-          <PosterCard item={i} />
+        <div key={i.id} className="animate-fade-up" style={{ animationDelay: `${Math.min(n, 14) * 35}ms` }}>
+          <PosterCard item={i} fluid />
         </div>
       ))}
     </div>

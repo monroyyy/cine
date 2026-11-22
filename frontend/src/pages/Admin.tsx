@@ -5,7 +5,7 @@ import { getAdminPin, setAdminPin, useAsync, useProfile } from '../hooks'
 import { PosterArt } from '../components/Poster'
 import { AdminCollections } from '../components/AdminCollections'
 import { AdminUpload } from '../components/AdminUpload'
-import { PLATFORMS, type MediaItem } from '../types'
+import { AGE_RATINGS, ageRatingStyle, PLATFORMS, type MediaItem } from '../types'
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((res, rej) => {
@@ -132,6 +132,11 @@ export function AdminList() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate font-semibold">{it.title}</span>
+                      {it.ageRating && (
+                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${ageRatingStyle(it.ageRating)}`}>
+                          {it.ageRating}
+                        </span>
+                      )}
                       {it.featured && (
                         <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">
                           Hero
@@ -218,6 +223,7 @@ export function AdminEdit() {
   const [title, setTitle] = useState('')
   const [year, setYear] = useState(2025)
   const [rating, setRating] = useState(7.5)
+  const [ageRating, setAgeRating] = useState('PG-13')
   const [runtimeMin, setRuntimeMin] = useState(110)
   const [genres, setGenres] = useState('')
   const [platform, setPlatform] = useState('Netflix')
@@ -234,6 +240,7 @@ export function AdminEdit() {
     setTitle(item.title)
     setYear(item.year)
     setRating(item.rating)
+    setAgeRating(item.ageRating ?? 'PG-13')
     setRuntimeMin(item.runtimeMin ?? 0)
     setGenres(item.genres.join(', '))
     setPlatform(item.platform ?? 'Netflix')
@@ -281,6 +288,7 @@ export function AdminEdit() {
       title: title.trim() || item.title,
       year: Number(year) || item.year,
       rating: Math.min(10, Math.max(0, Number(rating) || 0)),
+      ageRating,
       runtimeMin: item.type === 'movie' ? Number(runtimeMin) || undefined : undefined,
       genres: genres
         .split(',')
@@ -344,7 +352,7 @@ export function AdminEdit() {
             <input value={title} onChange={(e) => setTitle(e.target.value)} className={field} required />
           </label>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <label className="block text-xs text-white/60">
               Año
               <input
@@ -353,6 +361,20 @@ export function AdminEdit() {
                 onChange={(e) => setYear(Number(e.target.value))}
                 className={field}
               />
+            </label>
+            <label className="block text-xs text-white/60">
+              Clasificación
+              <select
+                value={ageRating}
+                onChange={(e) => setAgeRating(e.target.value)}
+                className={`${field} bg-[#12121a]`}
+              >
+                {AGE_RATINGS.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="block text-xs text-white/60">
               Calificación (0–10)

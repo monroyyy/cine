@@ -19,6 +19,13 @@ export const PLATFORMS: PlatformDef[] = [
   { id: 'vix', name: 'ViX', icon: 'V', hue: 22, logo: '/platforms/vix.svg' },
 ]
 
+export const AGE_RATINGS = ['G', 'PG', 'PG-13', 'R', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA'] as const
+
+/** Opción C · Netflix / HBO Max: borde hairline neutro sobre fondo transparente */
+export function ageRatingStyle(_ageRating?: string): string {
+  return 'border-white/35 bg-transparent text-white/90 tracking-[0.05em]'
+}
+
 export function getPlatformDef(name?: string): PlatformDef | undefined {
   if (!name) return undefined
   return PLATFORMS.find((p) => p.name.toLowerCase() === name.toLowerCase() || p.id === name.toLowerCase())
@@ -30,6 +37,10 @@ export interface MediaItem {
   title: string
   year: number
   rating: number
+  /** Clasificación MPAA/TV (G, PG, PG-13, R, TV-G, TV-PG, TV-14, TV-MA) */
+  ageRating?: string
+  /** Descriptores de contenido (ej. "Violencia de acción, suspenso") */
+  contentAdvisory?: string
   runtimeMin?: number
   genres: string[]
   overview: string
@@ -51,6 +62,7 @@ export type MediaPatch = Partial<
     | 'title'
     | 'year'
     | 'rating'
+    | 'ageRating'
     | 'runtimeMin'
     | 'genres'
     | 'overview'
@@ -63,10 +75,14 @@ export type MediaPatch = Partial<
 >
 
 export interface Profile {
-  id: 'viewer' | 'admin'
+  id: string
   name: string
   isAdmin: boolean
-  icon: string
+  isKids?: boolean
+  avatarId: string
+  customAvatar?: string
+  glowColor: string
+  pin?: string
 }
 
 export interface Season {
@@ -79,6 +95,47 @@ export interface Episode {
   number: number
   title: string
   runtimeMin: number
+  overview?: string
+  thumbUrl?: string
+}
+
+export interface MediaSegment {
+  type: 'Intro' | 'Outro' | 'Recap' | 'Preview' | 'Commercial' | string
+  startSec: number
+  endSec: number
+}
+
+export interface NextEpisodeInfo {
+  id: string
+  season: number
+  number: number
+  title: string
+  overview?: string
+  runtimeMin?: number
+  thumbUrl?: string
+}
+
+export interface SubtitleTrack {
+  index: number
+  label: string
+  lang: string
+  url: string
+  isDefault?: boolean
+  isForced?: boolean
+}
+
+export interface RecommendedMovieInfo {
+  id: string
+  title: string
+  year: number
+  rating: number
+  ageRating?: string
+  genres: string[]
+  overview?: string
+  runtimeMin?: number
+  platform?: string
+  backdropUrl?: string
+  posterUrl?: string
 }
 
 export interface Collection {
@@ -100,7 +157,12 @@ export interface Shelf {
 export interface WatchInfo {
   label: string
   sub: string
+  ageRating?: string
+  contentAdvisory?: string
   nextId?: string
+  nextEpisode?: NextEpisodeInfo
+  recommendedMovie?: RecommendedMovieInfo
+  subtitles?: SubtitleTrack[]
 }
 
 /**
@@ -117,6 +179,7 @@ export interface CinemaApi {
   listAll(): Promise<MediaItem[]>
   get(id: string): Promise<MediaItem | undefined>
   getWatchInfo?(id: string): Promise<WatchInfo | undefined>
+  getMediaSegments?(id: string): Promise<MediaSegment[]>
   search(q: string): Promise<MediaItem[]>
   update(id: string, patch: MediaPatch): Promise<MediaItem>
   saveCollection?(col: Collection): Promise<Collection>

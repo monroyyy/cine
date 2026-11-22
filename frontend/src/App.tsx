@@ -29,6 +29,7 @@ export default function App() {
   useKeyboardNav()
   const { pathname } = useLocation()
   const [hasSession, setHasSession] = useState(() => Boolean(getJellyfinSession()))
+  const [pickedProfile, setPickedProfile] = useState(() => sessionStorage.getItem('homecine:profile_picked') === '1')
 
   useEffect(() => {
     const sync = () => setHasSession(Boolean(getJellyfinSession()))
@@ -37,6 +38,7 @@ export default function App() {
   }, [])
 
   const isWatching = pathname.startsWith('/watch')
+  const isProfilesPage = pathname === '/profiles'
 
   if (IS_JELLYFIN && !hasSession && pathname !== '/login') {
     return (
@@ -48,10 +50,20 @@ export default function App() {
     )
   }
 
+  // Pantalla "¿Quién está viendo?" al iniciar la app en una sesión nueva
+  if (!pickedProfile && pathname !== '/login' && !isWatching) {
+    return (
+      <>
+        <Constellation />
+        <Profiles onPicked={() => setPickedProfile(true)} />
+      </>
+    )
+  }
+
   return (
     <>
       {!isWatching && <Constellation />}
-      {!isWatching && <Navbar />}
+      {!isWatching && !isProfilesPage && <Navbar />}
       {/* solo opacidad: un transform rompería el reproductor (position: fixed) */}
       <div key={pathname} className="animate-fade">
         <Routes>
